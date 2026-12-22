@@ -1,0 +1,36 @@
+{
+  "name": "com.pointandtell.unity",
+  "version": "0.1.0",
+  "displayName": "Point and Tell",
+  "description": "Click an object in the running game, say what is wrong, and paste the note to your coding agent together with the script, its live values and a picture.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "author": {
+    "name": "ORIK222",
+    "url": "https://github.com/ORIK222"
+  },
+  "documentationUrl": "https://github.com/ORIK222/unity-point-and-tell#readme",
+  "changelogUrl": "https://github.com/ORIK222/unity-point-and-tell/blob/main/Packages/com.pointandtell.unity/CHANGELOG.md",
+  "licensesUrl": "https://github.com/ORIK222/unity-point-and-tell/blob/main/LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ORIK222/unity-point-and-tell.git",
+    "directory": "Packages/com.pointandtell.unity"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "claude",
+    "codex",
+    "cursor",
+    "feedback",
+    "play mode",
+    "debug"
+  ],
+  "dependencies": {
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0"
+  }
+}

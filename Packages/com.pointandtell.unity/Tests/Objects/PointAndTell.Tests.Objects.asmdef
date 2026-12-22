@@ -1,0 +1,6 @@
+{
+    "name": "PointAndTell.Tests.Objects",
+    "rootNamespace": "PointAndTell.Tests",
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

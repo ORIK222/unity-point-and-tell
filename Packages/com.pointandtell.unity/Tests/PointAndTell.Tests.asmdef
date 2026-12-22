@@ -1,0 +1,14 @@
+{
+    "name": "PointAndTell.Tests",
+    "rootNamespace": "PointAndTell.Tests",
+    "references": ["PointAndTell.Editor", "PointAndTell.Play", "PointAndTell.Tests.Objects", "Unity.InputSystem", "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [
+        { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "POINT_INPUT_SYSTEM" },
+        { "name": "com.unity.ugui", "expression": "1.0.0", "define": "POINT_UGUI" }
+    ]
+}

@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cs text diff=csharp
+*.fbx binary
+*.hdr binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.unity linguist-generated
+*.prefab linguist-generated
+*.asset linguist-generated

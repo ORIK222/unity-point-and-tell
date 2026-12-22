@@ -1,0 +1,13 @@
+name: Idea
+description: Something you miss
+labels: [enhancement]
+body:
+  - type: textarea
+    id: moment
+    attributes:
+      label: What were you trying to show your agent?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would have helped?

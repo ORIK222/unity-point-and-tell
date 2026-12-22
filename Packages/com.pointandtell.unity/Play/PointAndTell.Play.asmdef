@@ -1,0 +1,10 @@
+{
+    "name": "PointAndTell.Play",
+    "rootNamespace": "PointAndTell",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_EDITOR"],
+    "versionDefines": [
+        { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "POINT_INPUT_SYSTEM" }
+    ]
+}

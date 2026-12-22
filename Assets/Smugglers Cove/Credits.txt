@@ -1,0 +1,7 @@
+Models, textures and sky: Poly Haven (https://polyhaven.com), CC0 1.0.
+Some meshes have fewer triangles than the originals, and the metal, roughness and occlusion maps are repacked for Unity.
+
+Models: Dutch Ship Medium, Cannon 01, Treasure Chest, Wooden Barrels 01, Wooden Crate 01, Wooden Crate 02, Lantern 01,
+Modular Fort 01, Modular Wooden Pier, Rock Moss Set 01, Boulder 01, Coastal Cliff 02
+Textures: Coast Sand 01, Coast Land Rocks 01
+Sky: Industrial Sunset (Pure Sky)
