@@ -35,16 +35,25 @@ There is nothing to set up. It works with Claude Code, Codex, Cursor and any oth
 
 1. Press Play and play until something looks wrong.
 2. Press **Tab**, or the orange **Point** button in the corner of the Game view. The game freezes and the object under the pointer lights up.
-3. Click it, type what is wrong and press Enter. Leave as many notes as you like.
+3. Click it, type what is wrong and press Enter. Leave as many notes as you like, also about an empty spot or the sky.
 4. Press **Tab** or **Esc** to go on playing. All notes are in your clipboard, ready to paste.
 
 | Control | Does |
 | --- | --- |
+| Shift and click | Makes the note about the place, not the object: something is missing here, nobody can walk here. The buttons under the text field do the same |
 | Wheel | Up to the parent, or back down to the clicked part |
 | Right click | Leaves the object out, to reach what is behind it. On an empty spot everything comes back |
 | Start Over | Deletes the notes and their pictures |
 
 Change the key in **Edit > Shortcuts** (on a Mac **Unity > Shortcuts**), under Point and Tell.
+
+### The list of notes
+
+**Tools > Point and Tell > Notes** keeps everything you have pointed at, so you do not have to.
+
+<img src=".github/media/notes.webp" width="520" alt="The list of notes. Two are still to be done, two are ticked under the title Done, check it in the game">
+
+Your agent ticks a note when it is done, and the list shows you what to check in the game. Still wrong? Untick it, change the words if you like, and it goes to the agent with the next **Copy**. Notes that are done are not sent again.
 
 ## What the agent gets
 
@@ -70,12 +79,26 @@ This is the first note from the video, shortened a little:
 
 Claude Code needed nothing else. It worked out the speed, 16 instead of 9, and changed it in the prefab, where the value is really stored.
 
+### The last seconds
+
+One frozen frame cannot show that something jerks, slides or opens too slowly. So every note also tells what happened just before: which values of the script changed and twelve small pictures of the last three seconds.
+
+```
+   Changed in the last 2.6 s, oldest first, the last value is now:
+       open: false, false, false, true, true, true, true, true, true, true, true, true
+       amount: 0, 0, 0, 0.01, 0.04, 0.07, 0.09, 0.12, 0.15, 0.18, 0.21, 0.21
+```
+
+<img src=".github/media/before.webp" width="700" alt="Twelve small pictures of the game, from left to right and from top to bottom. The cannon fires, the smoke drifts away and the chest begins to open">
+
+Errors from the Console are there too, if there were any in the last ten seconds, with the file and line they came from.
+
 ### Without pasting
 
 The same text is in `Library/PointAndTell/notes.md`. Add this line to your `AGENTS.md` or `CLAUDE.md`, and "look at my notes" is enough:
 
 ```
-When I mention my notes, read Library/PointAndTell/notes.md and the pictures it names.
+When I mention my notes, read Library/PointAndTell/notes.md and the pictures it names. Tick each note there when it is done.
 ```
 
 ## Try the demo
@@ -88,6 +111,7 @@ Clone this repository and open it with Unity 6000.3. In the scene `Assets/Smuggl
 - **Your scripts come first.** Scripts from packages are listed only if there is nothing else on the object.
 - **Private.** Nothing is sent anywhere. Notes and pictures stay in the `Library` folder of your project. Fields whose names contain password, secret, token, credential or API key are written as "(hidden)", but read a note before you give it to anybody.
 - **Not in your builds.** The package exists in the editor only.
+- **Light.** The last seconds are remembered four times a second. In the demo that takes well under a millisecond each time. Switch it off in **Tools > Point and Tell > Remember the Last Seconds** if you do not need it.
 
 Made with Unity 6000.3 on macOS. The tests pass with URP and with the Built-in Render Pipeline, with and without the Input System. HDRP, Windows and Linux have not been tried yet, reports are welcome.
 

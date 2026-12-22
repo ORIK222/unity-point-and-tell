@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -23,6 +24,8 @@ namespace PointAndTell
             public Camera Camera;
             /// Where the click landed in the world. Not set for the interface.
             public Vector3? Point;
+            /// The way the surface faces, if it is known.
+            public Vector3? Normal;
             /// Along the ray, which starts at the near plane. Only good for comparing hits.
             public float Distance;
             public float FromCamera => Vector3.Distance(Camera.transform.position,Point.Value);
@@ -30,7 +33,19 @@ namespace PointAndTell
             public Rect? Area;
         }
 
+        /// How the person looks at a pixel, also where there is no object.
+        internal struct View
+        {
+            public Camera Camera;
+            public Ray Ray;
+            /// From 0 to 1, from the lower left corner.
+            public Vector2 At;
+        }
+
         const int MapSize = 960;
+        /// Unity can test a ray against a mesh without a collider, but keeps that to itself.
+        static readonly MethodInfo RayMesh = typeof(UnityEditor.HandleUtility).GetMethod("IntersectRayMesh",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic,null,
+            new[] { typeof(Ray),typeof(Mesh),typeof(Matrix4x4),typeof(RaycastHit).MakeByRefType() },null);
         static readonly int Id = Shader.PropertyToID("_PointId"), Tex = Shader.PropertyToID("_PointTex"), TexST = Shader.PropertyToID("_PointTexST"),
             Cutoff = Shader.PropertyToID("_PointCutoff"), VertexAlpha = Shader.PropertyToID("_PointVertexAlpha"),
             BaseMap = Shader.PropertyToID("_BaseMap"), MainTex = Shader.PropertyToID("_MainTex"), MaterialCutoff = Shader.PropertyToID("_Cutoff");
@@ -243,6 +258,12 @@ namespace PointAndTell
             return found;
         }
 
+        internal View ViewAt(Vector2 pixel)
+        {
+            var camera = CameraAt(pixel,-1);
+            return new View { Camera = camera,Ray = camera ? RayAt(camera,pixel) : default,At = new Vector2(pixel.x/screenWidth,pixel.y/screenHeight) };
+        }
+
         Camera CameraAt(Vector2 pixel, int layer)
         {
             var at = new Vector2(pixel.x/screenWidth,pixel.y/screenHeight);
@@ -270,7 +291,13 @@ namespace PointAndTell
             var contacts = Physics.RaycastAll(ray,camera.farClipPlane,camera.cullingMask,QueryTriggerInteraction.Ignore);
             Array.Sort(contacts,(a,b) => a.distance.CompareTo(b.distance));
             float distance = float.MaxValue;
-            if (renderer)
+            Vector3? normal = null;
+            if (renderer && Touch(renderer,ray,out var touched))
+            {
+                distance = touched.distance;
+                normal = touched.normal;
+            }
+            else if (renderer)
             {
                 if (!renderer.bounds.IntersectRay(ray,out distance)) distance = Vector3.Distance(ray.origin,renderer.bounds.center);
                 distance = Mathf.Max(0,distance);
@@ -278,6 +305,7 @@ namespace PointAndTell
                     if (contact.transform.IsChildOf(renderer.transform) || renderer.transform.IsChildOf(contact.collider.transform))
                     {
                         distance = contact.distance;
+                        normal = contact.normal;
                         break;
                     }
             }
@@ -286,12 +314,28 @@ namespace PointAndTell
             {
                 if (contact.distance >= distance) break;
                 if (renderer && !(contact.collider is TerrainCollider) || IsHidden(contact.transform)) continue;
-                hit = new Hit { Target = contact.collider.gameObject, Camera = camera, Point = contact.point, Distance = contact.distance };
+                hit = new Hit { Target = contact.collider.gameObject, Camera = camera, Point = contact.point, Normal = contact.normal, Distance = contact.distance };
                 return true;
             }
             if (!renderer) return false;
-            hit = new Hit { Target = renderer.gameObject, Camera = camera, Point = ray.GetPoint(distance), Distance = distance };
+            hit = new Hit { Target = renderer.gameObject, Camera = camera, Point = ray.GetPoint(distance), Normal = normal, Distance = distance };
             return true;
+        }
+
+        /// The exact place on a mesh. Meshes that were joined for static batching hold other objects too and are left to their colliders.
+        static bool Touch(Renderer renderer, Ray ray, out RaycastHit touched)
+        {
+            touched = default;
+            if (RayMesh == null || renderer.isPartOfStaticBatch) return false;
+            Mesh mesh = null, pose = null;
+            if (renderer is SkinnedMeshRenderer skin && skin.sharedMesh) skin.BakeMesh(mesh = pose = new Mesh(),true);
+            else if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter)) mesh = filter.sharedMesh;
+            if (!mesh) return false;
+            var values = new object[] { ray,mesh,renderer.localToWorldMatrix,null };
+            bool found = (bool)RayMesh.Invoke(null,values);
+            if (found) touched = (RaycastHit)values[3];
+            if (pose) Object.DestroyImmediate(pose);
+            return found;
         }
 
 #if POINT_UGUI

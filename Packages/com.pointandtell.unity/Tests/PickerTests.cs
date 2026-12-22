@@ -46,6 +46,44 @@ namespace PointAndTell.Tests
         static string NameAt(ObjectPicker picker, float x, float y) => picker.TryPick(Pixel(x,y),out var hit) ? hit.Target.name : null;
 
         [Test]
+        public void KnowsTheExactPlaceOnAMeshWithoutACollider()
+        {
+            var ramp = Cube("Ramp",0,0);
+            ramp.transform.rotation = Quaternion.Euler(45,0,0);
+            Assert.That(Look().TryPick(Pixel(.2f,.3f),out var hit));
+            Assert.That(Vector3.Distance(hit.Point.Value,new Vector3(.2f,.3f,.3f-Mathf.Sqrt(.5f))),Is.LessThan(.01f),hit.Point.Value.ToString("0.000"));
+            Assert.That(hit.Normal.HasValue);
+            Assert.That(Vector3.Angle(hit.Normal.Value,new Vector3(0,1,-1)),Is.LessThan(1),hit.Normal.Value.ToString("0.000"));
+        }
+
+        [Test]
+        public void DescribesAPlaceWithItsNeighbours()
+        {
+            Cube("Wall",0,0).transform.localScale = new Vector3(8,4,1);
+            Cube("Crate",2,0,-1);
+            Cube("Crate",3,0,-1);
+            Cube("Far Away",-7,3,-1);
+            var picker = Look();
+            Assert.That(picker.TryPick(Pixel(1,0),out var hit));
+            string text = ObjectReport.WritePlace(hit,picker.ViewAt(Pixel(1,0)));
+            Assert.That(text,Does.Contain("Place: (1, 0, -0.5), the surface faces (0, 0, -1), a wall"));
+            Assert.That(text,Does.Contain("On: Wall"));
+            Assert.That(text,Does.Contain("Nearby: Crate 0.5 m"));
+            Assert.That(text,Does.Not.Contain("Crate 1.5 m"),"the same name only once");
+            Assert.That(text,Does.Contain("Camera: \"Eye\""));
+        }
+
+        [Test]
+        public void DescribesAPlaceWithoutAnObject()
+        {
+            var picker = Look();
+            Assert.That(picker.TryPick(Pixel(-6,3),out var hit),Is.False);
+            string text = ObjectReport.WritePlace(hit,picker.ViewAt(Pixel(-6,3)));
+            Assert.That(text,Does.Contain("no object is there"));
+            Assert.That(text,Does.Contain("looks to the place along (0, 0, 1)"));
+        }
+
+        [Test]
         public void FindsObjectsWithoutCollidersWhereTheyAre()
         {
             Cube("Upper Left",-6,3);

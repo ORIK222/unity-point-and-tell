@@ -26,6 +26,7 @@ namespace PointAndTell
                 if (instance) return instance;
                 var node = new GameObject("Point and Tell") { hideFlags = HideFlags.HideAndDontSave };
                 DontDestroyOnLoad(node);
+                node.AddComponent<LastSeconds>();
                 return instance = node.AddComponent<GameWatcher>();
             }
         }
@@ -40,6 +41,7 @@ namespace PointAndTell
         static IEnumerator AtEndOfFrame(Action<Texture2D> done)
         {
             yield return new WaitForEndOfFrame();
+            if (LastSeconds.Instance) LastSeconds.Instance.Take();
             done(Clean(ScreenCapture.CaptureScreenshotAsTexture()));
         }
 

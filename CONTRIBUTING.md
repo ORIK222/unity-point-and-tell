@@ -11,13 +11,16 @@ Clone the repository and open it with Unity 6000.3. The package is in `Packages/
 | File | Does |
 | --- | --- |
 | `Play/GameWatcher.cs` | Listens for the key in the running game and takes the frame |
+| `Play/LastSeconds.cs` | Remembers small pictures and values of the last seconds |
 | `Editor/PointMode.cs` | Freezes the game, the shortcut and the menu |
 | `Editor/PointButton.cs` | The button in the Game view |
 | `Editor/PointOverlay.cs` | The frozen picture, the highlight and the text field |
 | `Editor/ObjectPicker.cs` | Finds the object under the pointer |
 | `Editor/ObjectReport.cs` | Writes what the agent has to know about it |
 | `Editor/PrefabFinder.cs` | Finds the prefab an object came from, which Unity forgets in Play Mode |
-| `Editor/Notes.cs` | Keeps the notes and copies them |
+| `Editor/ErrorLog.cs` | Remembers the latest errors |
+| `Editor/Notes.cs` | Keeps the notes, copies them and reads what the agent has ticked |
+| `Editor/NotesWindow.cs` | The list of notes |
 
 ## Test
 

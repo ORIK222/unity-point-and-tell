@@ -1,8 +1,8 @@
 {
   "name": "com.pointandtell.unity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Point and Tell",
-  "description": "Click an object in the running game, say what is wrong, and paste the note to your coding agent together with the script, its live values and a picture.",
+  "description": "Click an object or a place in the running game, say what is wrong, and paste the note to your coding agent together with the script, its live values and a picture.",
   "unity": "6000.0",
   "license": "MIT",
   "author": {

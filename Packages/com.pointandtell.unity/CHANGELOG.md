@@ -2,6 +2,15 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the versions follow [Semantic Versioning](https://semver.org).
 
+## [0.2.0] - 2026-12-23
+
+- A list of notes in Tools > Point and Tell > Notes. Change, delete or tick single notes. The agent ticks what it has done in `Library/PointAndTell/notes.md`, and the list shows what to check in the game.
+- Every note tells what happened in the last three seconds: the values that changed and twelve small pictures. Can be switched off in the menu.
+- Notes about a place and not an object, with Shift and click or with a button under the text field. An empty spot or the sky can be clicked too.
+- Errors from the Console that came just before are part of the note.
+- The place of a click is exact on meshes without a collider.
+- Private values of Unity's own scripts are left out.
+
 ## [0.1.0] - 2026-12-23
 
 First public version.

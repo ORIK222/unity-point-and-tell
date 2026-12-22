@@ -9,7 +9,7 @@ namespace PointAndTell
     [InitializeOnLoad]
     internal static class PointMode
     {
-        const string Id = "Point and Tell/Point at Something", Menu = "Tools/Point and Tell/";
+        const string Id = "Point and Tell/Point at Something", Menu = "Tools/Point and Tell/", Forgetful = "PointAndTell.ForgetLastSeconds";
 
         /// The key belongs to the running game only, so that it stays free for everything else in the editor.
         sealed class WhilePlaying : IShortcutContext
@@ -29,13 +29,15 @@ namespace PointAndTell
         {
             EditorApplication.playModeStateChanged += state =>
             {
-                if (state == PlayModeStateChange.EnteredPlayMode) Watch();
+                if (state == PlayModeStateChange.ExitingEditMode) ErrorLog.Forget();
+                else if (state == PlayModeStateChange.EnteredPlayMode) Watch();
                 else if (state == PlayModeStateChange.ExitingPlayMode) End();
             };
             EditorApplication.pauseStateChanged += state =>
             {
                 if (state == PauseState.Unpaused) End();
             };
+            ErrorLog.Watch();
             ShortcutManager.RegisterContext(new WhilePlaying());
             ShortcutManager.instance.shortcutBindingChanged += _ => ReadKey();
             EditorApplication.delayCall += () =>
@@ -48,6 +50,8 @@ namespace PointAndTell
         {
             starting = false;
             ReadKey();
+            LastSeconds.Worth = ObjectReport.IsOwn;
+            LastSeconds.On = !EditorPrefs.GetBool(Forgetful);
             GameWatcher.Pressed = () =>
             {
                 // The key that closed the frozen picture reaches the game a moment later.
@@ -88,17 +92,37 @@ namespace PointAndTell
         [MenuItem(Menu+"Point at Something",true)]
         static bool CanPoint() => EditorApplication.isPlaying;
 
+        [MenuItem(Menu+"Notes",priority = 2)]
+        static void ListItem() => NotesWindow.Open();
+
         [MenuItem(Menu+"Copy Notes",priority = 20)]
         static void CopyItem() => Notes.Copy();
 
         [MenuItem(Menu+"Copy Notes",true)]
-        static bool CanCopy() => Notes.All.Count > 0;
+        static bool CanCopy() => Notes.Open > 0;
 
         [MenuItem(Menu+"Delete Notes",priority = 21)]
         static void ClearItem() => Notes.Clear();
 
         [MenuItem(Menu+"Delete Notes",true)]
         static bool CanClear() => Notes.All.Count > 0;
+
+        const string Remember = Menu+"Remember the Last Seconds";
+
+        [MenuItem(Remember,priority = 41)]
+        static void RememberItem()
+        {
+            bool on = EditorPrefs.GetBool(Forgetful);
+            EditorPrefs.SetBool(Forgetful,!on);
+            LastSeconds.On = on;
+        }
+
+        [MenuItem(Remember,true)]
+        static bool CanRemember()
+        {
+            UnityEditor.Menu.SetChecked(Remember,!EditorPrefs.GetBool(Forgetful));
+            return true;
+        }
 
         internal static void Begin()
         {
@@ -121,6 +145,7 @@ namespace PointAndTell
                 return;
             }
             EditorApplication.isPaused = true;
+            ErrorLog.Freeze();
             wasLocked = Cursor.lockState;
             wasVisible = Cursor.visible;
             Cursor.lockState = CursorLockMode.None;
@@ -146,7 +171,7 @@ namespace PointAndTell
             if (closing.Added > 0)
             {
                 Notes.Copy();
-                if (window) window.ShowNotification(new GUIContent(Notes.All.Count == 1 ? "Note copied.\nPaste it to your agent." : Notes.All.Count+" notes copied.\nPaste them to your agent."),2);
+                if (window) window.ShowNotification(new GUIContent(Notes.Open == 1 ? "Note copied.\nPaste it to your agent." : Notes.Open+" notes copied.\nPaste them to your agent."),2);
             }
             if (EditorApplication.isPlaying && EditorApplication.isPaused && !wasPaused) EditorApplication.isPaused = false;
         }

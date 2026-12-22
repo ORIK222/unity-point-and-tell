@@ -1,9 +1,12 @@
+using System.Collections;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace PointAndTell.Tests
 {
@@ -128,6 +131,95 @@ namespace PointAndTell.Tests
             Assert.That(File.Exists(first.Picture),Is.False);
             Assert.That(Notes.All,Is.Empty);
             Assert.That(File.Exists(Temp+"/notes.md"),Is.False);
+        }
+
+        [Test]
+        public void TheAgentTicksWhatItHasDone()
+        {
+            Notes.Add("first","Object: A",null);
+            Notes.Add("second","Object: B",null);
+            Notes.Add("third","Object: C",null);
+            string file = Temp+"/notes.md";
+            File.WriteAllText(file,File.ReadAllText(file).Replace("- [ ] 2. second","- [x] 2. second"));
+            File.SetLastWriteTimeUtc(file,System.DateTime.UtcNow.AddSeconds(5));
+            Assert.That(Notes.All.Select(n => n.Done),Is.EqualTo(new[] { false,true,false }));
+            Assert.That(Notes.Open,Is.EqualTo(2));
+            Assert.That(Notes.Text(),Does.Contain("1. first").And.Contain("3. third").And.Not.Contain("second"),"what is done is not sent again");
+
+            Notes.Add("fourth","Object: D",null);
+            Assert.That(File.ReadAllText(file),Does.Contain("- [x] 2. second").And.Contain("- [ ] 4. fourth"));
+            Notes.Use(Temp);
+            Assert.That(Notes.All[1].Done,"outlives a reload");
+            Notes.Tick(Notes.All[1],false);
+            Assert.That(Notes.Text(),Does.Contain("- [ ] 2. second"),"still wrong, so it goes to the agent again");
+        }
+
+        [UnityTest]
+        public IEnumerator TheListShowsWhatToCheck()
+        {
+            if (Application.isBatchMode) Assert.Ignore("There are no windows in batch mode.");
+            var picture = new Texture2D(64,36);
+            Notes.Add("first","Object: A",picture.EncodeToPNG(),"A",false,null,new Vector2(.9f,.1f));
+            Notes.Tick(Notes.Add("second","Object: B",null),true);
+            Object.DestroyImmediate(picture);
+            var window = ScriptableObject.CreateInstance<NotesWindow>();
+            try
+            {
+                window.Show();
+                yield return null;
+                var ticks = window.rootVisualElement.Query<Toggle>().ToList();
+                Assert.That(ticks.Select(t => t.value),Is.EqualTo(new[] { false,true }));
+                ticks[0].value = true;
+                Assert.That(Notes.Open,Is.Zero);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
+        [Test]
+        public void DeletingOneNoteLeavesTheOthersAlone()
+        {
+            string strip = Notes.Keep(new byte[] { 2 },"_before.jpg");
+            var first = Notes.Add("first","Object: A",new byte[] { 1 },"A",false,strip);
+            var second = Notes.Add("second","Object: B",new byte[] { 1 },"B",true,strip);
+            Assert.That(first.Picture,Is.Not.EqualTo(second.Picture),"also in the same millisecond");
+            Notes.Delete(first);
+            Assert.That(File.Exists(first.Picture),Is.False);
+            Assert.That(File.Exists(strip),"the other note still needs it");
+            Assert.That(Notes.Text(),Does.Contain("2. second").And.Contain("the place is circled").And.Contain(strip));
+            Assert.That(Notes.Add("third","Object: C",null).Number,Is.EqualTo(3));
+            Notes.Edit(second," second, but louder ");
+            Assert.That(Notes.Text(),Does.Contain("2. second, but louder"));
+            Notes.Clear();
+            Assert.That(File.Exists(strip),Is.False);
+        }
+
+        [Test]
+        public void ReadsTheNotesOfTheFirstVersion()
+        {
+            Directory.CreateDirectory(Temp);
+            File.WriteAllText(Temp+"/notes.json","{\"Items\":[{\"Comment\":\"a\",\"Report\":\"Object: A\",\"Picture\":\"\"},{\"Comment\":\"b\",\"Report\":\"Object: B\",\"Picture\":\"\"}]}");
+            Notes.Use(Temp);
+            Assert.That(Notes.All.Select(n => n.Number),Is.EqualTo(new[] { 1,2 }));
+            Assert.That(Notes.Text(),Does.Contain("- [ ] 2. b"));
+        }
+
+        [Test]
+        public void RemembersErrorsWithTheirPlace()
+        {
+            ErrorLog.Forget();
+            const string stack = "UnityEngine.Debug:LogError (object)\nGun:Fire () (at Assets/Scripts/Gun.cs:42)\nGun:Update () (at Assets/Scripts/Gun.cs:12)";
+            ErrorLog.Hear("just talking",stack,LogType.Log);
+            ErrorLog.Hear("No bullet\nmore words",stack,LogType.Error);
+            ErrorLog.Hear("No bullet",stack,LogType.Error);
+            ErrorLog.Hear("NullReferenceException: gone","",LogType.Exception);
+            string text = ObjectReport.Write(barrel,new ObjectPicker.Hit { Target = lid });
+            ErrorLog.Forget();
+            Assert.That(text,Does.Contain("No bullet (at Assets/Scripts/Gun.cs:42), 2 times, the last 0 s before"));
+            Assert.That(text,Does.Contain("NullReferenceException: gone, 0 s before"));
+            Assert.That(text,Does.Not.Contain("just talking"));
         }
 
 #if POINT_INPUT_SYSTEM && ENABLE_INPUT_SYSTEM

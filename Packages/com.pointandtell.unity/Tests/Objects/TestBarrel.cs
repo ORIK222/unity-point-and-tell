@@ -10,6 +10,8 @@ namespace PointAndTell.Tests
         public Vector3 push = new Vector3(0,2.5f,0);
         int health = 37;
 
+        public void Hurt(int amount) => health -= amount;
+
         public float Force => force+health*0+apiKey.Length*0;
     }
 }

@@ -9,7 +9,7 @@ namespace PointAndTell
     /// The frozen frame with everything that is drawn on top of it.
     internal sealed class PointOverlay : VisualElement
     {
-        const float BarHeight = 26;
+        const float BarHeight = 26, RingSize = 30;
         const int PictureSize = 1568;
         static readonly Color Accent = new Color(1,.62f,.1f), Dark = new Color(.11f,.11f,.12f,.94f);
 
@@ -24,7 +24,9 @@ namespace PointAndTell
         readonly Texture2D frame, glow;
         readonly ObjectPicker picker;
         readonly VisualElement picture = new VisualElement(), shine = new VisualElement(), pins = new VisualElement();
-        readonly Label tag = new Label(), count = new Label();
+        readonly Label tag = new Label();
+        readonly Button count = new Button(NotesWindow.Open), aboutObject = new Button(), aboutPlace = new Button();
+        readonly VisualElement ring = new VisualElement();
         readonly VisualElement box = new VisualElement();
         readonly TextField comment = new TextField();
         Rect area;
@@ -32,7 +34,8 @@ namespace PointAndTell
         GameObject subject;
         Vector2 clicked;
         bool[] mask;
-        bool writing;
+        bool writing, place;
+        string strip;
 
         internal PointOverlay(Texture2D frame)
         {
@@ -56,6 +59,8 @@ namespace PointAndTell
             shine.visible = false;
 
             Add(Bar());
+            Ring();
+            Add(ring);
             Tag(tag);
             tag.visible = false;
             Add(tag);
@@ -92,18 +97,18 @@ namespace PointAndTell
             bar.style.backgroundColor = new Color(.16f,.16f,.17f);
             bar.style.paddingLeft = 8;
             bar.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
-            var help = new Label("Click an object and say what is wrong.  Wheel: parent.  Right click: behind.");
+            var help = new Label("Click an object or a place and say what is wrong.  Wheel: parent.  Right click: behind.");
             help.style.color = new Color(.85f,.85f,.85f);
             help.style.flexGrow = help.style.flexShrink = 1;
             help.style.overflow = Overflow.Hidden;
             bar.Add(help);
+            count.tooltip = "Show the list of notes";
             count.style.color = Accent;
-            count.style.marginLeft = 10;
-            count.style.marginRight = 6;
             bar.Add(count);
             bar.Add(new Button(() =>
             {
                 Notes.Clear();
+                strip = null;
                 Added = 0;
                 pins.Clear();
                 ShowCount();
@@ -123,12 +128,61 @@ namespace PointAndTell
             box.RegisterCallback<PointerDownEvent>(e => e.StopPropagation());
             comment.style.marginBottom = 4;
             box.Add(comment);
+            var row = new VisualElement();
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
             var hint = new Label("Enter saves, Esc cancels");
             hint.style.color = new Color(.7f,.7f,.7f);
             hint.style.fontSize = 10;
             hint.style.marginLeft = 4;
-            box.Add(hint);
+            hint.style.flexGrow = 1;
+            row.Add(hint);
+            aboutObject.text = "This object";
+            aboutObject.tooltip = "The note is about the highlighted object";
+            aboutPlace.text = "This place";
+            aboutPlace.tooltip = "The note is about the spot you clicked: something is missing here, or nobody can walk here. Shift and click does the same";
+            aboutObject.clicked += () => SetPlace(false);
+            aboutPlace.clicked += () => SetPlace(true);
+            foreach (var choice in new[] { aboutObject,aboutPlace })
+            {
+                choice.focusable = false;
+                choice.style.fontSize = 10;
+                choice.style.marginLeft = 2;
+                choice.style.marginRight = 0;
+                row.Add(choice);
+            }
+            box.Add(row);
             return box;
+        }
+
+        void Ring()
+        {
+            ring.pickingMode = PickingMode.Ignore;
+            ring.visible = false;
+            var s = ring.style;
+            s.position = Position.Absolute;
+            s.width = s.height = RingSize;
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 3;
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = Accent;
+            s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = RingSize*.5f;
+            s.backgroundColor = new Color(Accent.r,Accent.g,Accent.b,.2f);
+        }
+
+        /// A note is about the object that was clicked, or about the spot itself.
+        internal void SetPlace(bool value)
+        {
+            place = value;
+            ring.visible = place;
+            shine.visible = subject && !place;
+            tag.visible = place || subject;
+            if (place) tag.text = "This place";
+            else if (subject) tag.text = ObjectReport.Label(subject,hit.Target);
+            var spot = FromPixel(clicked);
+            ring.style.left = spot.x-RingSize*.5f;
+            ring.style.top = spot.y-RingSize*.5f;
+            aboutObject.SetEnabled(subject);
+            aboutObject.style.color = place ? StyleKeyword.Null : new StyleColor(Accent);
+            aboutPlace.style.color = place ? new StyleColor(Accent) : StyleKeyword.Null;
         }
 
         static void Tag(Label label)
@@ -159,7 +213,11 @@ namespace PointAndTell
             }
         }
 
-        void ShowCount() => count.text = Notes.All.Count == 0 ? "" : Notes.All.Count == 1 ? "1 note" : Notes.All.Count+" notes";
+        void ShowCount()
+        {
+            count.text = Notes.All.Count == 1 ? "1 note" : Notes.All.Count+" notes";
+            count.style.display = Notes.All.Count == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         // Pointing
 
@@ -217,7 +275,11 @@ namespace PointAndTell
                 subject = null;
                 Hover(e.localPosition);
             }
-            else if (e.button == 0 && subject) Open(e.localPosition);
+            else if (e.button == 0 && clicked.x >= 0 && clicked.y >= 0 && clicked.x < frame.width && clicked.y < frame.height)
+            {
+                Open(e.localPosition);
+                SetPlace(e.shiftKey || !subject);
+            }
             e.StopPropagation();
         }
 
@@ -235,6 +297,7 @@ namespace PointAndTell
             writing = false;
             box.visible = false;
             comment.value = "";
+            SetPlace(false);
             Focus();
         }
 
@@ -253,11 +316,19 @@ namespace PointAndTell
 
         internal void Save(string text)
         {
-            if (!subject) return;
-            Notes.Add(text,ObjectReport.Write(subject,hit),Picture());
+            if (!subject && !place) return;
+            if (!System.IO.File.Exists(strip)) strip = null;
+            if (strip == null && LastSeconds.On && LastSeconds.Instance && LastSeconds.Instance.Strip() is Texture2D pictures)
+            {
+                strip = Notes.Keep(pictures.EncodeToJPG(82),"_before.jpg");
+                Object.DestroyImmediate(pictures);
+            }
+            var view = picker.ViewAt(clicked);
+            if (place) Notes.Add(text,ObjectReport.WritePlace(hit,view),Picture(),"a place"+(subject ? " on "+subject.name : ""),true,strip,view.At);
+            else Notes.Add(text,ObjectReport.Write(subject,hit),Picture(),subject.name,false,strip,view.At);
             Added++;
             Notes.Copy();
-            var pin = new Label(Notes.All.Count.ToString());
+            var pin = new Label(Notes.All[Notes.All.Count-1].Number.ToString());
             Tag(pin);
             pin.style.backgroundColor = Accent;
             pin.style.color = Color.black;
@@ -277,7 +348,20 @@ namespace PointAndTell
                 !mask[i-reach] || !mask[i+reach] || !mask[i-width*reach] || !mask[i+width*reach];
         }
 
-        /// The frame with the object outlined, small enough for any agent to read.
+        static void Circle(Color32[] colors, int w, int h, Vector2 at, Color32 line)
+        {
+            const float Radius = 26;
+            Color32 dark = Color.black;
+            for (int y = Mathf.Max(0,(int)(at.y-Radius-5)); y <= Mathf.Min(h-1,at.y+Radius+5); y++)
+            for (int x = Mathf.Max(0,(int)(at.x-Radius-5)); x <= Mathf.Min(w-1,at.x+Radius+5); x++)
+            {
+                float away = Vector2.Distance(new Vector2(x+.5f,y+.5f),at), edge = Mathf.Abs(away-Radius);
+                if (edge < 2.5f || away < 3) colors[y*w+x] = line;
+                else if (edge < 4 || away < 4.5f) colors[y*w+x] = dark;
+            }
+        }
+
+        /// The frame with the object outlined or the place circled, small enough for any agent to read.
         byte[] Picture()
         {
             float scale = Mathf.Min(1,PictureSize/(float)Mathf.Max(frame.width,frame.height));
@@ -291,12 +375,16 @@ namespace PointAndTell
             RenderTexture.active = active;
             RenderTexture.ReleaseTemporary(target);
 
-            var large = new bool[w*h];
-            for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) large[y*w+x] = mask[y*picker.Height/h*picker.Width+x*picker.Width/w];
             var colors = small.GetPixels32();
             Color32 line = Accent;
-            for (int i = 0; i < large.Length; i++) if (large[i] && Edge(large,i,w,3)) colors[i] = line;
+            if (place) Circle(colors,w,h,clicked*scale,line);
+            else
+            {
+                var large = new bool[w*h];
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) large[y*w+x] = mask[y*picker.Height/h*picker.Width+x*picker.Width/w];
+                for (int i = 0; i < large.Length; i++) if (large[i] && Edge(large,i,w,3)) colors[i] = line;
+            }
             small.SetPixels32(colors);
             byte[] png = small.EncodeToPNG();
             Object.DestroyImmediate(small);
