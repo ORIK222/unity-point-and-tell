@@ -36,7 +36,9 @@ namespace PointAndTell.Tests
         [Test]
         public void PicksTheParentThatHasTheScript()
         {
-            Assert.That(ObjectReport.Subject(lid),Is.SameAs(barrel));
+            // Installed from a link the test barrel belongs to a foreign package, whose scripts do not count.
+            bool own = ObjectReport.IsOwn(barrel.GetComponent<TestBarrel>());
+            Assert.That(ObjectReport.Subject(lid),Is.SameAs(own ? barrel : lid));
             var alone = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Assert.That(ObjectReport.Subject(alone),Is.SameAs(alone));
         }

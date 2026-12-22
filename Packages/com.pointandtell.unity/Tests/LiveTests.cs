@@ -56,7 +56,8 @@ namespace PointAndTell.Tests
             Assert.That(overlay.Subject,Is.Null);
 #endif
             overlay.Hover(overlay.FromPixel(new Vector2(overlay.FrameWidth*.5f,overlay.FrameHeight*.5f)));
-            Assert.That(overlay.Subject ? overlay.Subject.name : null,Is.EqualTo("Barrel"));
+            bool own = ObjectReport.IsOwn(GameObject.Find("Barrel").GetComponent<TestBarrel>());
+            Assert.That(overlay.Subject ? overlay.Subject.name : null,Is.EqualTo(own ? "Barrel" : "Cylinder"));
             overlay.Save("explodes too weakly");
             PointMode.End();
             string text = EditorGUIUtility.systemCopyBuffer, picture = Notes.All.Count == 1 ? Notes.All[0].Picture : null;
